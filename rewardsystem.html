@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Reward System - NexTown</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+      position: relative;
+      color: #333;
+    }
+
+    /* Optional: subtle overlay, reduced opacity */
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.2); /* reduced from 0.5 to 0.2 */
+      z-index: -1;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+    }
+
+    nav {
+      display: flex;
+      justify-content: flex-start;
+      background: rgba(20, 80, 140, 0.9);
+    }
+
+    nav a {
+      color: white;
+      padding: 14px 20px;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.3s;
+    }
+
+    nav a:hover {
+      background: rgba(13, 59, 102, 0.9);
+    }
+
+    nav a.active {
+      background: #0d3b66;
+    }
+
+    main {
+      padding: 40px;
+      max-width: 1000px;
+      margin: auto;
+      text-align: center;
+      position: relative; /* ensures main content is above overlay */
+      z-index: 1;
+    }
+
+    /* Highlighted heading */
+    main h2 {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text; /* fallback for editors */
+      display: inline-block; /* avoids editor errors */
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+      margin-bottom: 30px;
+    }
+
+    .points {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 20px 0;
+      color: #fff;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+    }
+
+    .rewards-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 25px;
+    }
+
+    .reward-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      border-radius: 12px;
+      width: 280px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .reward-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    .reward-card h3 {
+      margin-bottom: 10px;
+      font-size: 20px;
+      color: #0d3b66;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 18px;
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: linear-gradient(90deg, #1a73e8, #0d3b66);
+    }
+
+    .progress-container {
+      background: #e0e0e0;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 10px;
+      height: 18px;
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      height: 100%;
+      width: 60%;
+      color: white;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <header>NexTown - Reward System</header>
+  <nav>
+    <a href="user_dashboard.html">🏠 Home</a>
+    <a href="report_issue.html">⚠️ Report</a>
+    <a href="map.html">🗺️ Map</a>
+    <a href="user_profile.html">👤 Profile</a>
+  </nav>
+  <main>
+    <h2>Your Rewards</h2>
+    <p class="points">You have <b id="totalPoints">0 Points</b></p>
+
+    <div class="rewards-container">
+      <div class="reward-card">
+        <h3>Discount Coupon</h3>
+        <p>Get 10% off in partnered stores.</p>
+        <button id="couponBtn" onclick="redeemReward('coupon')">Redeem (50 pts)</button>
+      </div>
+
+      <div class="reward-card">
+        <h3>Gift Voucher</h3>
+        <p>Rs. 100 voucher for local supermarket.</p>
+        <button id="voucherBtn" onclick="redeemReward('voucher')">Redeem (100 pts)</button>
+      </div>
+
+      <div class="reward-card">
+        <h3>Certificate</h3>
+        <p>Earn a certificate by reaching 200 points.</p>
+        <div class="progress-container">
+          <div class="progress-bar" id="certificateProgress">0%</div>
+        </div>
+        <button id="certificateBtn" disabled onclick="redeemReward('certificate')">Redeem (200 pts)</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // API base URL
+    const API_BASE = 'http://localhost:5000/api';
+
+    // Get token from localStorage
+    function getToken() {
+      return localStorage.getItem('token');
+    }
+
+    // API request helper
+    async function apiRequest(endpoint, options = {}) {
+      const token = getToken();
+      const defaultOptions = {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      };
+
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+      return response;
+    }
+
+    // Load reward data
+    async function loadRewardData() {
+      try {
+        // Get user data from localStorage
+        const userData = JSON.parse(localStorage.getItem('user'));
+        if (!userData) {
+          window.location.href = 'user-login.html';
+          return;
+        }
+
+        // Fetch user's reports to calculate points
+        const reportsResponse = await apiRequest('/reports/my-reports');
+        if (reportsResponse.ok) {
+          const reportsData = await reportsResponse.json();
+          const reports = reportsData.reports || [];
+          const totalReports = reports.length;
+
+          // Calculate completed reports
+          const completedReports = reports.filter(report => report.status === 'completed').length;
+
+          // Calculate reward points (10 points per report, bonus for completed)
+          const basePoints = totalReports * 10;
+          const bonusPoints = completedReports * 5;
+          const totalPoints = basePoints + bonusPoints;
+
+          // Update total points display
+          document.getElementById('totalPoints').textContent = totalPoints + ' Points';
+
+          // Update button states based on points
+          updateRewardButtons(totalPoints);
+
+          // Update certificate progress
+          const certificateProgress = Math.min((totalPoints / 200) * 100, 100);
+          const progressBar = document.getElementById('certificateProgress');
+          progressBar.style.width = certificateProgress + '%';
+          progressBar.textContent = Math.round(certificateProgress) + '%';
+
+        } else {
+          // Handle API errors gracefully
+          document.getElementById('totalPoints').textContent = '0 Points';
+          updateRewardButtons(0);
+        }
+
+      } catch (error) {
+        console.error('Error loading reward data:', error);
+        document.getElementById('totalPoints').textContent = '0 Points';
+        updateRewardButtons(0);
+      }
+    }
+
+    // Update reward button states
+    function updateRewardButtons(points) {
+      const couponBtn = document.getElementById('couponBtn');
+      const voucherBtn = document.getElementById('voucherBtn');
+      const certificateBtn = document.getElementById('certificateBtn');
+
+      // Coupon (50 points)
+      if (points >= 50) {
+        couponBtn.disabled = false;
+        couponBtn.textContent = 'Redeem (50 pts)';
+      } else {
+        couponBtn.disabled = true;
+        couponBtn.textContent = `Need ${50 - points} more pts`;
+      }
+
+      // Voucher (100 points)
+      if (points >= 100) {
+        voucherBtn.disabled = false;
+        voucherBtn.textContent = 'Redeem (100 pts)';
+      } else {
+        voucherBtn.disabled = true;
+        voucherBtn.textContent = `Need ${100 - points} more pts`;
+      }
+
+      // Certificate (200 points)
+      if (points >= 200) {
+        certificateBtn.disabled = false;
+        certificateBtn.textContent = 'Redeem (200 pts)';
+      } else {
+        certificateBtn.disabled = true;
+        certificateBtn.textContent = `Need ${200 - points} more pts`;
+      }
+    }
+
+    // Redeem reward function
+    async function redeemReward(rewardType) {
+      try {
+        // Show confirmation
+        const confirmMessage = `Are you sure you want to redeem this ${rewardType}?`;
+        if (!confirm(confirmMessage)) return;
+
+        // Here you would typically call an API to redeem the reward
+        // For now, we'll just show a success message
+        alert(`Congratulations! You have successfully redeemed your ${rewardType}. Check your email for details.`);
+
+        // Reload data to update points
+        loadRewardData();
+
+      } catch (error) {
+        console.error('Error redeeming reward:', error);
+        alert('Error redeeming reward. Please try again.');
+      }
+    }
+
+    // Load data when page loads
+    document.addEventListener('DOMContentLoaded', loadRewardData);
+  </script>
+</body>
+</html>

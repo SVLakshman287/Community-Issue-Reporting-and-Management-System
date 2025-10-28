@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Dashboard - NexTown</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: -1;
+    }
+
+    /* ===== Header ===== */
+    header {
+      background: linear-gradient(90deg, #0d3b66, #1a73e8); /* blue gradient */
+      color: #fff;
+      padding: 20px;
+      text-align: center;
+      font-size: 32px;   /* bigger */
+      font-weight: 800;  /* bolder */
+      letter-spacing: 1px;
+      font-family: "Trebuchet MS", sans-serif; /* attractive font */
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+    }
+
+    /* ===== Navigation bar ===== */
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(20, 80, 140, 0.9);
+      padding: 0 20px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 15px;
+    }
+
+    .nav-links a {
+      color: white;
+      padding: 14px 20px;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.3s;
+    }
+
+    .nav-links a:hover {
+      background: rgba(13, 59, 102, 0.9);
+    }
+
+    .nav-links a.active {
+      background: #0d3b66;
+    }
+
+    .logout-btn {
+      padding: 10px 18px;
+      background: linear-gradient(90deg, #ff4e50, #d41e31);
+      color: white;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.3s;
+    }
+
+    .logout-btn:hover {
+      background: linear-gradient(90deg, #d41e31, #ff4e50);
+      transform: scale(1.05);
+    }
+
+    /* ===== Main Section ===== */
+    main {
+      padding: 40px;
+      text-align: center;
+    }
+
+    /* Welcome text */
+    main h2 {
+      font-size: 28px;
+      color: #ffffff;
+      text-shadow: 1px 1px 6px rgba(0,0,0,0.6);
+      margin-bottom: 30px;
+    }
+
+    /* ===== Cards ===== */
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 25px;
+      border-radius: 12px;
+      display: inline-block;
+      margin: 20px;
+      width: 280px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+    }
+
+    .card h3 { margin: 10px 0; }
+
+    /* ===== Go buttons ===== */
+    .card a {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 20px;
+      background: #0d3b66;   /* deep blue */
+      color: #fff;
+      font-weight: bold;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .card a:hover {
+      background: #1a73e8;
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <header>NexTown - User Dashboard</header>
+
+  <!-- Navigation Bar -->
+  <nav>
+    <div class="nav-links">
+      <a href="user_dashboard.html" class="active">🏠 Home</a>
+      <a href="report_issue.html">⚠️ Report</a>
+      <a href="map.html">🗺️ Map</a>
+      <a href="user_profile.html">👤 Profile</a>
+    </div>
+    <a href="user-login.html" class="logout-btn">Logout</a>
+  </nav>
+
+  <main>
+    <h2 id="welcomeMessage">Welcome, User</h2>
+
+    <div class="card">
+      <h3>Report an Issue</h3>
+      <p>Submit a new issue in your town.</p>
+      <a href="report_issue.html">Go →</a>
+    </div>
+
+    <div class="card">
+      <h3>My Reports</h3>
+      <p id="reportsSummary">Track issues you have reported.</p>
+      <a href="myreports.html">Go →</a>
+    </div>
+
+    <div class="card">
+      <h3>Reward System</h3>
+      <p id="rewardSummary">Earn rewards for contributions.</p>
+      <a href="rewardsystem.html">Go →</a>
+    </div>
+  </main>
+
+  <script>
+    // API base URL
+    const API_BASE = 'http://localhost:5000/api';
+
+    // Get token from localStorage
+    function getToken() {
+      return localStorage.getItem('token');
+    }
+
+    // API request helper
+    async function apiRequest(endpoint, options = {}) {
+      const token = getToken();
+      const defaultOptions = {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      };
+
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+      return response;
+    }
+
+    // Load dashboard data
+    async function loadDashboardData() {
+      try {
+        // Get user data from localStorage
+        const userData = JSON.parse(localStorage.getItem('user'));
+        if (!userData) {
+          window.location.href = 'user-login.html';
+          return;
+        }
+
+        // Update welcome message
+        document.getElementById('welcomeMessage').textContent = `Welcome, ${userData.name || 'User'}`;
+
+        // Fetch user's reports for summary
+        const reportsResponse = await apiRequest('/reports/my-reports');
+        if (reportsResponse.ok) {
+          const reportsData = await reportsResponse.json();
+          const reports = reportsData.reports || [];
+          const totalReports = reports.length;
+
+          // Calculate completed reports
+          const completedReports = reports.filter(report => report.status === 'completed').length;
+
+          // Update reports summary
+          document.getElementById('reportsSummary').textContent =
+            `You have submitted ${totalReports} report${totalReports !== 1 ? 's' : ''}. ${completedReports} resolved.`;
+
+          // Calculate reward points (10 points per report, bonus for completed)
+          const basePoints = totalReports * 10;
+          const bonusPoints = completedReports * 5;
+          const totalPoints = basePoints + bonusPoints;
+
+          // Update reward summary
+          document.getElementById('rewardSummary').textContent =
+            `You have ${totalPoints} reward points. Keep contributing!`;
+        } else {
+          // Handle API errors gracefully
+          document.getElementById('reportsSummary').textContent = 'Track issues you have reported.';
+          document.getElementById('rewardSummary').textContent = 'Earn rewards for contributions.';
+        }
+
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+        // Keep default messages on error
+      }
+    }
+
+    // Load data when page loads
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
+  </script>
+</body>
+</html>

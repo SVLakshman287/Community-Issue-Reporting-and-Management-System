@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Officer Dashboard - NexTown</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+    }
+    .header {
+      padding: 20px 30px;
+      color: white;
+      text-align: center;
+      background: rgba(13,59,102,0.9);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 700;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    }
+    .header p {
+      margin: 5px 0 0 0;
+      font-weight: 400;
+      font-size: 1rem;
+      color: #cce0ff;
+    }
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 30px;
+      background: rgba(20,80,140,0.9);
+    }
+    .nav-left {
+      display: flex;
+      gap: 20px;
+    }
+    .nav-left button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .nav-left button:hover { background: linear-gradient(90deg, #1a73e8, #0d3b66); }
+    .logout-btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      background: #d9534f;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .logout-btn:hover { background: #c9302c; }
+    .metrics-grid {
+      display: flex;
+      gap: 20px;
+      padding: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .metric-card {
+      background: rgba(255,255,255,0.9);
+      padding: 20px;
+      border-radius: 12px;
+      width: 200px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .metric-label { font-weight: 500; margin-bottom: 10px; color: #0d3b66; }
+    .metric-value { font-size: 2rem; font-weight: 700; color: #1a73e8; }
+    .reports-section { max-width: 1000px; margin: 0 auto; padding: 20px 30px 50px 30px; }
+    .reports-section h2 { font-size: 1.8rem; color: #0d3b66; margin-bottom: 20px; text-align: left; }
+    .report-list { display: flex; flex-direction: column; gap: 15px; }
+    .report-card {
+      display: flex;
+      align-items: center;
+      background: rgba(255,255,255,0.9);
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+      gap: 15px;
+    }
+    .report-icon {
+      font-size: 2.5rem;
+      color: #1a73e8;
+    }
+    .report-details h3 { margin: 0; font-size: 1.2rem; color: #1a73e8; }
+    .report-details .category { font-weight: bold; color: #0d3b66; }
+    .report-details .time-location { font-size: 0.9rem; color: #555; }
+    .report-tags { margin-left: auto; display: flex; flex-direction: column; gap: 5px; }
+    .tag { padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; color: white; }
+    .high-priority { background: #d9534f; }
+    .medium-priority { background: #f0ad4e; }
+    .low-priority { background: #5cb85c; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Officer Dashboard</h1>
+    <p>Manage incoming reports and field assignments</p>
+  </header>
+
+  <div class="nav-bar">
+    <div class="nav-left">
+      <button onclick="window.location.href='officerdashboard.html'">🏠 Dashboard</button>
+      <button onclick="window.location.href='allproblems.html'">📋 Reports</button>
+      <button onclick="window.location.href='workermanagement.html'">🧑‍🔧 Workers</button>
+      <button onclick="window.location.href='manage.html'">🗂️ Manage</button>
+    </div>
+    <button class="logout-btn" onclick="window.location.href='officer-login.html'">Logout</button>
+  </div>
+
+  <section class="metrics-grid">
+    <div class="metric-card">
+      <p class="metric-label">New Reports</p>
+      <h2 class="metric-value" id="newReportsCount">0</h2>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Issues To Assign</p>
+      <h2 class="metric-value" id="pendingAssignmentsCount">0</h2>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Total Reports</p>
+      <h2 class="metric-value" id="totalReportsCount">0</h2>
+    </div>
+  </section>
+
+  <main class="reports-section">
+    <h2>Recent Reports</h2>
+    <div id="loadingReports" style="text-align: center; padding: 20px;">Loading reports...</div>
+    <div id="noReports" style="text-align: center; padding: 20px; display: none;">
+      <p>No recent reports found.</p>
+    </div>
+    <div class="report-list" id="reportsList" style="display: none;">
+      <!-- Reports will be loaded here -->
+    </div>
+  </main>
+
+  <script>
+    // API base URL
+    const API_BASE = 'http://localhost:5000/api';
+
+    // Get token from localStorage
+    function getToken() {
+      return localStorage.getItem('token');
+    }
+
+    // API request helper
+    async function apiRequest(endpoint, options = {}) {
+      const token = getToken();
+      const defaultOptions = {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      };
+
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+      return response;
+    }
+
+    // Format time ago
+    function timeAgo(dateString) {
+      const now = new Date();
+      const date = new Date(dateString);
+      const diffInSeconds = Math.floor((now - date) / 1000);
+
+      if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+      if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+      return `${Math.floor(diffInSeconds / 86400)}d ago`;
+    }
+
+    // Get priority class
+    function getPriorityClass(status) {
+      switch(status) {
+        case 'pending': return 'high-priority';
+        case 'assigned': return 'medium-priority';
+        case 'in-progress': return 'medium-priority';
+        case 'completed': return 'low-priority';
+        default: return 'medium-priority';
+      }
+    }
+
+    // Get priority text
+    function getPriorityText(status) {
+      switch(status) {
+        case 'pending': return 'High Priority';
+        case 'assigned': return 'Assigned';
+        case 'in-progress': return 'In Progress';
+        case 'completed': return 'Completed';
+        default: return status;
+      }
+    }
+
+    // Get category icon
+    function getCategoryIcon(category) {
+      const icons = {
+        'pothole': '🕳️',
+        'streetlight': '💡',
+        'garbage': '🗑️',
+        'water': '💧',
+        'electricity': '⚡',
+        'traffic': '🚦',
+        'other': '📋'
+      };
+      return icons[category.toLowerCase()] || '📋';
+    }
+
+    // Load dashboard data
+    async function loadDashboardData() {
+      try {
+        // Fetch all reports for metrics
+        const reportsResponse = await apiRequest('/reports');
+        if (reportsResponse.ok) {
+          const data = await reportsResponse.json();
+          const reports = data.reports || [];
+
+          // Calculate metrics
+          const newReports = reports.filter(report => report.status === 'pending').length;
+          const pendingAssignments = reports.filter(report => report.status === 'pending' || report.status === 'assigned').length;
+          const totalReports = reports.length;
+
+          // Update metrics display
+          document.getElementById('newReportsCount').textContent = newReports;
+          document.getElementById('pendingAssignmentsCount').textContent = pendingAssignments;
+          document.getElementById('totalReportsCount').textContent = totalReports;
+
+          // Display recent reports (last 5)
+          displayRecentReports(reports.slice(0, 5));
+
+        } else {
+          // Handle API errors
+          document.getElementById('newReportsCount').textContent = '0';
+          document.getElementById('pendingAssignmentsCount').textContent = '0';
+          document.getElementById('totalReportsCount').textContent = '0';
+          document.getElementById('loadingReports').style.display = 'none';
+          document.getElementById('noReports').style.display = 'block';
+        }
+
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+        // Show error state
+        document.getElementById('loadingReports').innerHTML = '<p style="color: red;">Error loading dashboard data. Please refresh the page.</p>';
+      }
+    }
+
+    // Display recent reports
+    function displayRecentReports(reports) {
+      const loadingEl = document.getElementById('loadingReports');
+      const noReportsEl = document.getElementById('noReports');
+      const reportsListEl = document.getElementById('reportsList');
+
+      loadingEl.style.display = 'none';
+
+      if (reports.length === 0) {
+        noReportsEl.style.display = 'block';
+        return;
+      }
+
+      reportsListEl.style.display = 'flex';
+
+      // Clear existing reports
+      reportsListEl.innerHTML = '';
+
+      // Add reports
+      reports.forEach(report => {
+        const reportCard = document.createElement('div');
+        reportCard.className = 'report-card';
+
+        reportCard.innerHTML = `
+          <div class="report-icon">${getCategoryIcon(report.category || 'other')}</div>
+          <div class="report-details">
+            <span class="category">${report.category || 'Other'}</span>
+            <h3>${report.title || report.description || 'Untitled Report'}</h3>
+            <p class="time-location">${timeAgo(report.createdAt)} | ${report.location || 'Location not specified'}</p>
+          </div>
+          <div class="report-tags">
+            <span class="tag ${getPriorityClass(report.status)}">${getPriorityText(report.status)}</span>
+          </div>
+        `;
+
+        reportsListEl.appendChild(reportCard);
+      });
+    }
+
+    // Load data when page loads
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
+  </script>
+</body>
+</html>

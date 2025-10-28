@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Reports - NexTown</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: 800;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+      border-radius: 0 0 15px 15px;
+    }
+
+    nav {
+      display: flex;
+      justify-content: flex-start; /* aligned left */
+      background: rgba(20, 80, 140, 0.9);
+      padding: 10px 20px;
+    }
+
+    nav a {
+      color: white;
+      padding: 14px 20px;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.3s;
+    }
+
+    nav a:hover { background: rgba(13, 59, 102, 0.9); }
+    nav a.active { background: #0d3b66; }
+
+    main {
+      padding: 40px;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    /* Gradient heading */
+    main h2 {
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #0d3b66, #1a73e8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.4);
+      margin-bottom: 30px;
+    }
+
+    table-container {
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.95); /* slightly opaque white */
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    th, td {
+      padding: 14px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    th {
+      background: #0d3b66;
+      color: white;
+    }
+
+    tr:hover { background: #f9f9f9; }
+
+    .status-open { color: red; font-weight: bold; }
+    .status-progress { color: orange; font-weight: bold; }
+    .status-closed { color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>NexTown - My Reports</header>
+  <nav>
+    <a href="user_dashboard.html">🏠 Home</a>
+    <a href="report_issue.html">⚠️ Report</a>
+    <a href="map.html">🗺️ Map</a>
+    <a href="user_profile.html">👤 Profile</a>
+  </nav>
+  <main>
+    <h2>My Submitted Issues</h2>
+    <div id="loading" style="text-align: center; padding: 20px;">Loading your reports...</div>
+    <div id="noReports" style="text-align: center; padding: 20px; display: none;">
+      <p>You haven't submitted any reports yet.</p>
+      <a href="report_issue.html" style="color: #0d3b66; text-decoration: none; font-weight: bold;">Submit your first report →</a>
+    </div>
+    <table id="reportsTable" style="display: none;">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Assigned To</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="reportsBody">
+        <!-- Reports will be loaded here -->
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    // API base URL
+    const API_BASE = 'http://localhost:5000/api';
+
+    // Get token from localStorage
+    function getToken() {
+      return localStorage.getItem('token');
+    }
+
+    // API request helper
+    async function apiRequest(endpoint, options = {}) {
+      const token = getToken();
+      const defaultOptions = {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      };
+
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+      return response;
+    }
+
+    // Format date
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }
+
+    // Get status class
+    function getStatusClass(status) {
+      switch(status) {
+        case 'pending': return 'status-open';
+        case 'assigned': return 'status-progress';
+        case 'in-progress': return 'status-progress';
+        case 'completed': return 'status-closed';
+        default: return 'status-open';
+      }
+    }
+
+    // Format status text
+    function formatStatus(status) {
+      switch(status) {
+        case 'pending': return 'Pending';
+        case 'assigned': return 'Assigned';
+        case 'in-progress': return 'In Progress';
+        case 'completed': return 'Completed';
+        default: return status;
+      }
+    }
+
+    // Load user reports
+    async function loadUserReports() {
+      try {
+        const loadingEl = document.getElementById('loading');
+        const noReportsEl = document.getElementById('noReports');
+        const tableEl = document.getElementById('reportsTable');
+        const tbodyEl = document.getElementById('reportsBody');
+
+        loadingEl.style.display = 'block';
+        noReportsEl.style.display = 'none';
+        tableEl.style.display = 'none';
+
+        const response = await apiRequest('/reports/my-reports');
+
+        if (response.ok) {
+          const data = await response.json();
+          const reports = data.reports || [];
+
+          if (reports.length === 0) {
+            loadingEl.style.display = 'none';
+            noReportsEl.style.display = 'block';
+            return;
+          }
+
+          // Clear existing rows
+          tbodyEl.innerHTML = '';
+
+          // Add reports to table
+          reports.forEach(report => {
+            const row = document.createElement('tr');
+
+            row.innerHTML = `
+              <td>#${report._id.slice(-6)}</td>
+              <td>${report.title || 'N/A'}</td>
+              <td>${report.category || 'N/A'}</td>
+              <td>${report.description || 'N/A'}</td>
+              <td>${report.location || 'N/A'}</td>
+              <td class="${getStatusClass(report.status)}">${formatStatus(report.status)}</td>
+              <td>${report.assignedTo ? report.assignedTo.name : 'Not assigned'}</td>
+              <td>${formatDate(report.createdAt)}</td>
+            `;
+
+            tbodyEl.appendChild(row);
+          });
+
+          loadingEl.style.display = 'none';
+          tableEl.style.display = 'table';
+        } else {
+          if (response.status === 401) {
+            // Token expired or invalid
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = 'user-login.html';
+          } else {
+            throw new Error('Failed to load reports');
+          }
+        }
+      } catch (error) {
+        console.error('Error loading reports:', error);
+        document.getElementById('loading').innerHTML = '<p style="color: red;">Error loading reports. Please try refreshing the page.</p>';
+      }
+    }
+
+    // Load reports when page loads
+    document.addEventListener('DOMContentLoaded', loadUserReports);
+  </script>
+</body>
+</html>

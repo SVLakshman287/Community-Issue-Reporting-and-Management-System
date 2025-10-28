@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Profile - NexTown</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    header {
+      background: #0d3b66;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    /* Top navigation aligned left */
+    nav {
+      display: flex;
+      justify-content: flex-start;
+      background: #14508c;
+      padding: 0 20px;
+    }
+
+    nav a {
+      color: white;
+      padding: 14px 20px;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.3s;
+    }
+
+    nav a:hover { background: #0d3b66; }
+    nav a.active { background: #0d3b66; }
+
+    main {
+      padding: 30px;
+      max-width: 800px;
+      margin: auto;
+      text-align: center;
+    }
+
+    .profile-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .profile-img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      margin-bottom: 15px;
+      border: 3px solid #0d3b66;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-size: 24px;
+      font-weight: 800;
+      /* Gradient heading fix */
+      background: linear-gradient(90deg, #0d3b66, #0077b6);
+      color: #0d3b66; /* fallback color */
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text; /* for Firefox */
+    }
+
+    p { margin: 10px 0; font-size: 16px; }
+
+    /* Progress Bar */
+    .progress-container {
+      background: #ddd;
+      border-radius: 20px;
+      overflow: hidden;
+      margin: 15px 0;
+      height: 20px;
+      width: 100%;
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, #0d3b66, #0077b6);
+      height: 100%;
+      width: 60%; /* example: 60% progress */
+      text-align: right;
+      color: white;
+      padding-right: 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* Bottom Buttons */
+    .btn {
+      display: inline-block;
+      margin: 10px;
+      padding: 10px 18px;
+      background: #0d3b66;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .btn:hover { background: #14508c; }
+
+    .logout-btn {
+      background: crimson;
+    }
+    .logout-btn:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+  <header>NexTown - User Profile</header>
+
+  <!-- Top Navigation -->
+  <nav>
+    <a href="user_dashboard.html">🏠 Home</a>
+    <a href="report_issue.html">⚠️ Report</a>
+    <a href="map.html">🗺️ Map</a>
+    <a href="user_profile.html" class="active">👤 Profile</a>
+  </nav>
+
+  <main>
+    <div class="profile-card">
+      <!-- Profile Image -->
+      <img src="logo.jpg" alt="Profile Image" class="profile-img" />
+
+      <h2>User Profile</h2>
+      <div id="profileContent">
+        <p><b>Name:</b> <span id="userName">Loading...</span></p>
+        <p><b>Email:</b> <span id="userEmail">Loading...</span></p>
+        <p><b>Phone:</b> <span id="userPhone">Loading...</span></p>
+        <p><b>Address:</b> <span id="userAddress">Loading...</span></p>
+        <p><b>Reports Submitted:</b> <span id="reportsCount">Loading...</span></p>
+        <p><b>Reward Points:</b> <span id="rewardPoints">Loading...</span></p>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar">0%</div>
+      </div>
+
+      <!-- Bottom Action Buttons -->
+      <a href="#" class="btn">✏️ Edit Profile</a>
+      <a href="#" class="btn">🖼️ Change Image</a>
+      <a href="login.html" class="btn logout-btn" onclick="logout()">Logout</a>
+    </div>
+  </main>
+
+  <script>
+    // API base URL
+    const API_BASE = 'http://localhost:5000/api';
+
+    // Get token from localStorage
+    function getToken() {
+      return localStorage.getItem('token');
+    }
+
+    // API request helper
+    async function apiRequest(endpoint, options = {}) {
+      const token = getToken();
+      const defaultOptions = {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { 'Authorization': `Bearer ${token}` })
+        }
+      };
+
+      const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+      return response;
+    }
+
+    // Logout function
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    }
+
+    // Load user profile
+    async function loadUserProfile() {
+      try {
+        // Get user data from localStorage
+        const userData = JSON.parse(localStorage.getItem('user'));
+        if (!userData) {
+          window.location.href = 'user-login.html';
+          return;
+        }
+
+        // Update profile display
+        document.getElementById('userName').textContent = userData.name || 'N/A';
+        document.getElementById('userEmail').textContent = userData.email || 'N/A';
+        document.getElementById('userPhone').textContent = userData.phone || 'N/A';
+        document.getElementById('userAddress').textContent = userData.address || 'N/A';
+
+        // Fetch user's reports count
+        const reportsResponse = await apiRequest('/reports/my-reports');
+        if (reportsResponse.ok) {
+          const reportsData = await reportsResponse.json();
+          const reportsCount = reportsData.reports ? reportsData.reports.length : 0;
+          document.getElementById('reportsCount').textContent = reportsCount;
+
+          // Calculate reward points (10 points per report)
+          const rewardPoints = reportsCount * 10;
+          document.getElementById('rewardPoints').textContent = rewardPoints;
+
+          // Update progress bar (assuming 50 reports = 100%)
+          const progressPercent = Math.min((reportsCount / 50) * 100, 100);
+          const progressBar = document.getElementById('progressBar');
+          progressBar.style.width = progressPercent + '%';
+          progressBar.textContent = Math.round(progressPercent) + '%';
+        } else {
+          document.getElementById('reportsCount').textContent = '0';
+          document.getElementById('rewardPoints').textContent = '0';
+        }
+
+      } catch (error) {
+        console.error('Error loading profile:', error);
+        // Show error state
+        document.getElementById('profileContent').innerHTML = '<p style="color: red;">Error loading profile. Please try refreshing the page.</p>';
+      }
+    }
+
+    // Load profile when page loads
+    document.addEventListener('DOMContentLoaded', loadUserProfile);
+  </script>
+</body>
+</html>

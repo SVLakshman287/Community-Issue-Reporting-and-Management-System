@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Problems - NexTown</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            background: url("backframe.png") no-repeat center center fixed;
+            background-size: cover;
+            color: #333;
+        }
+        .header {
+            padding: 20px 30px;
+            color: white;
+            text-align: center;
+            background: rgba(13,59,102,0.9);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        /* Navigation Bar */
+        .nav-bar {
+            display: flex;
+            justify-content: flex-start; /* align left */
+            align-items: center;
+            padding: 10px 30px;
+            background: rgba(20,80,140,0.9);
+            gap: 15px;
+        }
+        .nav-bar button {
+            padding: 10px 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #0d3b66, #1a73e8);
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-bar button.active {
+            background: linear-gradient(90deg, #1a73e8, #0d3b66);
+        }
+        .nav-bar button:hover {
+            background: linear-gradient(90deg, #1a73e8, #0d3b66);
+        }
+
+        /* Reports List */
+        .reports-list {
+            max-width: 1000px;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .report-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+            gap: 15px;
+        }
+        .category-tag {
+            font-weight: bold;
+            color: #0d3b66;
+            background: #cce0ff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+        .report-details h3 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #1a73e8;
+        }
+        .report-details p { font-size: 0.9rem; color: #555; margin: 4px 0 0 0; }
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+        .reported { background: #d9534f; }
+        .in-progress { background: #f0ad4e; }
+        .resolved { background: #5cb85c; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>All Problems</h1>
+    </header>
+
+    <!-- Navigation Buttons aligned to top-left -->
+    <div class="nav-bar">
+        <button onclick="window.location.href='officerdashboard.html'">🏠 Dashboard</button>
+        <button class="active" onclick="window.location.href='allproblems.html'">📋 Reports</button>
+        <button onclick="window.location.href='workermanagement.html'">🧑‍🔧 Workers</button>
+        <button onclick="window.location.href='manage.html'">🗂️ Manage</button>
+    </div>
+
+    <main class="reports-list">
+        <div id="loadingReports" style="text-align: center; padding: 40px; color: white;">Loading reports...</div>
+        <div id="noReports" style="text-align: center; padding: 40px; color: white; display: none;">
+            <p>No reports found.</p>
+        </div>
+        <!-- Reports will be loaded here -->
+    </main>
+
+    <script>
+        // API base URL
+        const API_BASE = 'http://localhost:5000/api';
+
+        // Get token from localStorage
+        function getToken() {
+            return localStorage.getItem('token');
+        }
+
+        // API request helper
+        async function apiRequest(endpoint, options = {}) {
+            const token = getToken();
+            const defaultOptions = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token && { 'Authorization': `Bearer ${token}` })
+                }
+            };
+
+            const response = await fetch(`${API_BASE}${endpoint}`, { ...defaultOptions, ...options });
+            return response;
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        // Get status class
+        function getStatusClass(status) {
+            switch(status) {
+                case 'pending': return 'reported';
+                case 'assigned': return 'in-progress';
+                case 'in-progress': return 'in-progress';
+                case 'completed': return 'resolved';
+                default: return 'reported';
+            }
+        }
+
+        // Get status text
+        function getStatusText(status) {
+            switch(status) {
+                case 'pending': return 'Reported';
+                case 'assigned': return 'Assigned';
+                case 'in-progress': return 'In Progress';
+                case 'completed': return 'Resolved';
+                default: return status;
+            }
+        }
+
+        // Load all reports
+        async function loadAllReports() {
+            try {
+                const loadingEl = document.getElementById('loadingReports');
+                const noReportsEl = document.getElementById('noReports');
+                const reportsListEl = document.querySelector('.reports-list');
+
+                loadingEl.style.display = 'block';
+                noReportsEl.style.display = 'none';
+
+                const response = await apiRequest('/reports');
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const reports = data.reports || [];
+
+                    loadingEl.style.display = 'none';
+
+                    if (reports.length === 0) {
+                        noReportsEl.style.display = 'block';
+                        return;
+                    }
+
+                    // Clear existing reports (except loading/no reports elements)
+                    const existingCards = reportsListEl.querySelectorAll('.report-card');
+                    existingCards.forEach(card => card.remove());
+
+                    // Add reports to the list
+                    reports.forEach(report => {
+                        const reportCard = document.createElement('div');
+                        reportCard.className = 'report-card';
+                        reportCard.setAttribute('data-status', report.status);
+
+                        reportCard.innerHTML = `
+                            <div class="category-tag">${report.category || 'Other'}</div>
+                            <div class="report-details">
+                                <h3>${report.title || report.description || 'Untitled Report'}</h3>
+                                <p>${report.location || 'Location not specified'} • ${formatDate(report.createdAt)}</p>
+                            </div>
+                            <span class="status-badge ${getStatusClass(report.status)}">${getStatusText(report.status)}</span>
+                        `;
+
+                        // Add click handler to view report details
+                        reportCard.style.cursor = 'pointer';
+                        reportCard.onclick = () => viewReportDetails(report._id);
+
+                        reportsListEl.appendChild(reportCard);
+                    });
+
+                } else {
+                    loadingEl.innerHTML = '<p style="color: red;">Error loading reports. Please refresh the page.</p>';
+                }
+
+            } catch (error) {
+                console.error('Error loading reports:', error);
+                document.getElementById('loadingReports').innerHTML = '<p style="color: red;">Error loading reports. Please refresh the page.</p>';
+            }
+        }
+
+        // View report details (placeholder function)
+        function viewReportDetails(reportId) {
+            // For now, just show an alert. In a real app, this would navigate to a detailed view
+            alert(`Viewing details for report ID: ${reportId}`);
+            // You could redirect to a detailed report page like:
+            // window.location.href = `report_details.html?id=${reportId}`;
+        }
+
+        // Load reports when page loads
+        document.addEventListener('DOMContentLoaded', loadAllReports);
+    </script>
+</body>
+</html>

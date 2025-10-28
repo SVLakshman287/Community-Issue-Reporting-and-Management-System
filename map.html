@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>NexTown - Map</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: url("backframe.png") no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    header {
+      background: linear-gradient(90deg, #0d3b66, #0077b6);
+      color: white;
+      padding: 25px 15px;
+      text-align: center;
+      font-size: 28px;
+      font-weight: bold;
+      border-radius: 0 0 15px 15px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+    }
+
+    nav {
+      display: flex;
+      justify-content: flex-start; /* Align links to the left */
+      align-items: center;         /* Vertical center */
+      gap: 10px;                   /* Space between links */
+      background: #14508c;
+      padding: 10px 20px;
+    }
+
+    nav a {
+      color: white;
+      padding: 10px 16px;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: 0.3s;
+    }
+
+    nav a:hover {
+      background: #0d3b66;
+    }
+
+    main {
+      padding: 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    #map {
+      height: 600px;
+      width: 100%;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 24px;
+      background: linear-gradient(90deg, #0d3b66, #0077b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <header>NexTown - Map</header>
+  <nav>
+    <a href="user_dashboard.html">🏠 Home</a>
+    <a href="report_issue.html">⚠️ Report</a>
+    <a href="map.html">🗺️ Map</a>
+    <a href="user_profile.html">👤 Profile</a>
+  </nav>
+
+  <main>
+    <h2>Explore Reported Issues</h2>
+    <div id="map"></div>
+  </main>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([16.5062, 80.6480], 13);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    const ongoingIcon = L.icon({
+      iconUrl: "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+      popupAnchor: [0, -28]
+    });
+
+    const completedIcon = L.icon({
+      iconUrl: "https://maps.google.com/mapfiles/ms/icons/green-dot.png",
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+      popupAnchor: [0, -28]
+    });
+
+    const reports = [
+      { coords: [16.5162, 80.6580], title: "Pothole near Bus Stop", status: "Ongoing", icon: ongoingIcon },
+      { coords: [16.5025, 80.6350], title: "Street Light Fixed at Park", status: "Completed", icon: completedIcon }
+    ];
+
+    reports.forEach(r => {
+      L.marker(r.coords, { icon: r.icon })
+        .addTo(map)
+        .bindPopup(`<b>${r.title}</b><br>Status: ${r.status}`);
+    });
+
+    window.addEventListener('resize', () => map.invalidateSize());
+  </script>
+</body>
+</html>
